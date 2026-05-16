@@ -184,9 +184,9 @@ const Login = () => {
               background: 'linear-gradient(135deg, #22c55e, #16a34a)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: '0.72rem', fontWeight: '800', color: '#fff',
-            }}>M</div>
+            }}>A</div>
             <div>
-              <p style={{ fontSize: '0.78rem', fontWeight: '700', color: '#fff' }}>Mahima</p>
+              <p style={{ fontSize: '0.78rem', fontWeight: '700', color: '#fff' }}>Admin</p>
               <p style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.45)' }}>Lead Recruiter, SmartHire</p>
             </div>
           </div>

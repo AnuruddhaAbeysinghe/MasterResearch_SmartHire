@@ -73,10 +73,10 @@ const Header = ({ setSidebarOpen, notifOpen, setNotifOpen, notifRef, goTo }) => 
             background: 'linear-gradient(135deg, #1a5c38, #22c55e)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: '0.8rem', fontWeight: '800', color: '#fff', flexShrink: 0,
-          }}>M</div>
+          }}>A</div>
           <div className="hide-mobile">
-            <p style={{ fontSize: '0.82rem', fontWeight: '700', lineHeight: 1.2 }}>Mahima</p>
-            <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>mahima@smarthire.ai</p>
+            <p style={{ fontSize: '0.82rem', fontWeight: '700', lineHeight: 1.2 }}>Admin</p>
+            <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>admin@smarthire.ai</p>
           </div>
         </div>
       </div>

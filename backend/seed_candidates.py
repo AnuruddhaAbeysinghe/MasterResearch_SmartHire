@@ -12,7 +12,7 @@ def make_id(email):
 candidates = [
     {"name": "James Peris", "email": "james@example.com", "role": "Full Stack Developer", "match": 98},
     {"name": "Nimal", "email": "nimal@example.com", "role": "Full Stack Developer", "match": 85},
-    {"name": "Mahima Paseda", "email": "mahima@smarthire.ai", "role": "Full Stack Developer", "match": 92},
+    {"name": "Admin Paseda", "email": "admin@smarthire.ai", "role": "Full Stack Developer", "match": 92},
     {"name": "Kusumsiri Gamage", "email": "kusum@example.com", "role": "Software Engineer Intern", "match": 75},
     {"name": "Charith Nimal", "email": "charith@example.com", "role": "Software Engineer Intern", "match": 88}
 ]

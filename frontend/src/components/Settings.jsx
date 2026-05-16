@@ -112,8 +112,8 @@ const Settings = () => {
   };
 
   /* Profile */
-  const [name,  setName]    = useState(getSaved('name', 'Mahima'));
-  const [email, setEmail]   = useState(getSaved('email', 'mahima@smarthire.ai'));
+  const [name,  setName]    = useState(getSaved('name', 'Admin'));
+  const [email, setEmail]   = useState(getSaved('email', 'admin@smarthire.ai'));
   const [role,  setRole]    = useState(getSaved('role', 'Lead Recruiter'));
   const [org,   setOrg]     = useState(getSaved('org', 'SmartHire Inc.'));
 

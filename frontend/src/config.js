@@ -15,7 +15,7 @@ if (!API_SECRET) {
 }
 
 export const DEMO_CREDENTIALS = {
-  email: import.meta.env.VITE_DEMO_EMAIL || 'mahima@smarthire.ai',
+  email: import.meta.env.VITE_DEMO_EMAIL || 'admin@smarthire.ai',
   key:   import.meta.env.VITE_DEMO_KEY   || 'admin123'
 };
 

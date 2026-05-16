@@ -72,7 +72,7 @@ logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 # Allow both localhost and 127.0.0.1 to prevent common CORS fetch errors
-CORS(app, origins=["http://localhost:5173", "http://127.0.0.1:5173"], methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"])
+CORS(app, resources={r"/*": {"origins": "*"}}, methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"])
 
 # =========================================================
 # SECURITY CONFIG

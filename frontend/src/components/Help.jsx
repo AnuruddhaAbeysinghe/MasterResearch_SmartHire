@@ -268,9 +268,9 @@ const Help = () => {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
           <ContactCard
             icon={<Mail size={18} color="#1a5c38" />}
-            title="Mahima — Frontend"
+            title="Admin — Frontend"
             desc="UI, Face Recognition API, Voice API, Result Analysis"
-            contact="mahima@smarthire.ai"
+            contact="admin@smarthire.ai"
             bg="rgba(26,92,56,0.08)"
           />
           <ContactCard

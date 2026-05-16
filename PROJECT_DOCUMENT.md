@@ -115,7 +115,7 @@ The system is evaluated using appropriate measures such as precision, recall, F1
 - Backend — NLP Fine-tuning for larger count PDF managing
 - Neo4j Screening
 
-### Mahima
+### Admin
 - Frontend — Basic Interfaces
 - Face Recognition API
 - Voice Recognition API
