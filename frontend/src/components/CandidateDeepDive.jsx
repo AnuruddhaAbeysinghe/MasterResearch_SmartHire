@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import ForceGraph2D from 'react-force-graph-2d';
 import {
   ArrowLeft, CheckCircle2, RefreshCcw, FileText,
@@ -8,13 +8,37 @@ import { generateCandidateData } from '../utils/graphDataUtils';
 
 const CandidateDeepDive = ({ candidate, onBack }) => {
   const [selectedNode, setSelectedNode] = useState(null);
-  const [graphData]                     = useState(() => generateCandidateData(candidate?.id));
+  const [disabledSkills, setDisabledSkills] = useState(new Set());
   const fgRef = useRef();
+
+  const graphData = useMemo(() => {
+    const rawData = generateCandidateData(candidate?.id);
+    if (disabledSkills.size === 0) return rawData;
+
+    // Filter out disabled skill nodes
+    const filteredNodes = rawData.nodes.filter(n => {
+      if (n.type === 'Skill') {
+        return !disabledSkills.has(n.label);
+      }
+      return true;
+    });
+
+    const keptNodeIds = new Set(filteredNodes.map(n => n.id));
+
+    // Filter out links connected to disabled skill nodes
+    const filteredLinks = rawData.links.filter(l => {
+      const sId = typeof l.source === 'object' ? l.source.id : l.source;
+      const tId = typeof l.target === 'object' ? l.target.id : l.target;
+      return keptNodeIds.has(sId) && keptNodeIds.has(tId);
+    });
+
+    return { nodes: filteredNodes, links: filteredLinks };
+  }, [candidate, disabledSkills]);
 
   useEffect(() => {
     const t = setTimeout(() => fgRef.current?.zoomToFit(400, 60), 300);
     return () => clearTimeout(t);
-  }, []);
+  }, [graphData]);
 
   return (
     <div className="animate-fade-up" style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 200px)', minHeight: '500px', gap: '1rem' }}>
@@ -78,16 +102,81 @@ const CandidateDeepDive = ({ candidate, onBack }) => {
             <InfoItem icon={<GraduationCap size={13} />} label="Education"  value={candidate?.education || '—'} />
             <InfoItem icon={<Mail size={13} />}         label="Email"       value={candidate?.email || '—'} />
 
-            {/* Skills */}
+            {/* Interactive Skills Filter Panel */}
             <div style={{ marginTop: '0.5rem' }}>
               <p style={{ fontSize: '0.65rem', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.5rem' }}>
-                Skills
+                Skills Filter (Click to toggle graph)
               </p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
-                {(candidate?.skills || []).map(s => (
-                  <span key={s} className="badge badge-green" style={{ fontSize: '0.65rem' }}>{s}</span>
-                ))}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                {(() => {
+                  const candidateSkills = candidate?.skills || [];
+                  const defaults = ['React', 'Python', 'Node.js', 'AWS', 'SQL', 'Docker', 'Machine Learning'];
+                  // Build a unique set of skills, padding up to at least 5
+                  const uniqueSet = new Set(candidateSkills);
+                  for (const s of defaults) {
+                    if (uniqueSet.size >= 5) break;
+                    uniqueSet.add(s);
+                  }
+                  const displaySkills = Array.from(uniqueSet);
+
+                  return displaySkills.map(s => {
+                    const isDisabled = disabledSkills.has(s);
+                    const isCandSkill = candidateSkills.includes(s);
+                    return (
+                      <button
+                        key={s}
+                        onClick={() => {
+                          setDisabledSkills(prev => {
+                            const next = new Set(prev);
+                            if (next.has(s)) {
+                              next.delete(s);
+                            } else {
+                              next.add(s);
+                            }
+                            return next;
+                          });
+                        }}
+                        className={isDisabled ? 'badge badge-muted' : 'badge badge-green'}
+                        style={{
+                          cursor: 'pointer',
+                          border: isDisabled ? '1px solid var(--border)' : '1px solid var(--primary)',
+                          padding: '0.25rem 0.55rem',
+                          borderRadius: '8px',
+                          fontSize: '0.65rem',
+                          fontWeight: '600',
+                          transition: 'all 0.15s ease',
+                          opacity: isDisabled ? 0.45 : 1,
+                          textDecoration: isDisabled ? 'line-through' : 'none',
+                          background: isDisabled ? 'transparent' : 'var(--primary-subtle)',
+                          color: isDisabled ? 'var(--text-muted)' : 'var(--primary)'
+                        }}
+                        title={isCandSkill ? `Click to hide ${s} from graph` : `${s} (Not possessed by candidate)`}
+                        disabled={!isCandSkill}
+                      >
+                        {!isDisabled && isCandSkill && <span style={{ marginRight: '2px' }}>✓</span>}
+                        {s}
+                      </button>
+                    );
+                  });
+                })()}
               </div>
+              {disabledSkills.size > 0 && (
+                <button
+                  onClick={() => setDisabledSkills(new Set())}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--primary)',
+                    fontSize: '0.65rem',
+                    fontWeight: '700',
+                    marginTop: '0.4rem',
+                    cursor: 'pointer',
+                    padding: 0
+                  }}
+                >
+                  Reset Graph Skills
+                </button>
+              )}
             </div>
 
             {/* Projects */}

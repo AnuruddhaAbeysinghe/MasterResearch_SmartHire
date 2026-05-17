@@ -3,8 +3,10 @@
     "id": "sample_1",
     "text": "John Smith\njohn.smith@email.com\n+1 555 123 4567\n\nSkills: Python, React, Docker, AWS, Git\n\nExperience\nSoftware Engineer at Acme Technologies Ltd\nJan 2020 - Present\n\nEducation\nBachelor of Science in Computer Science\nState University 2019",
     "expected": {
+      "name": "John Smith",
       "email": "john.smith@email.com",
       "skills": ["Python", "React", "Docker", "AWS", "Git"],
+      "education": ["Bachelor of Science in Computer Science", "State University"],
       "has_experience": true,
       "has_education": true
     }
@@ -13,8 +15,10 @@
     "id": "sample_2",
     "text": "Maria Garcia\nmaria.garcia@corp.io\n\nTechnical Skills\nJava, Spring Boot, SQL, Kubernetes, Agile\n\nWork Experience\nData Analyst at Global Solutions Inc\n2018 - 2022\n\nEducation\nMaster of Science in Data Science\nTech Institute 2018",
     "expected": {
+      "name": "Maria Garcia",
       "email": "maria.garcia@corp.io",
       "skills": ["Java", "Spring Boot", "SQL", "Kubernetes", "Agile"],
+      "education": ["Master of Science in Data Science", "Tech Institute"],
       "has_experience": true,
       "has_education": true
     }
@@ -23,8 +27,10 @@
     "id": "sample_3",
     "text": "Alex Chen\nalex@startup.dev\nSkills: TypeScript, Node.js, MongoDB, CI/CD\nFrontend Developer at Web Agency\n2021 - Present",
     "expected": {
+      "name": "Alex Chen",
       "email": "alex@startup.dev",
       "skills": ["TypeScript", "Node.js", "MongoDB", "CI/CD"],
+      "education": [],
       "has_experience": true,
       "has_education": false
     }

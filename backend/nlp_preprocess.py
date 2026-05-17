@@ -40,8 +40,11 @@ def preprocess_cv_text(text: str) -> str:
     if not text or not text.strip():
         return ""
     _ensure_nltk_data()
-    cleaned = re.sub(r"\s+", " ", text).strip()
-    return cleaned
+    # Normalize horizontal spacing (spaces and tabs)
+    text = re.sub(r"[ \t]+", " ", text)
+    # Collapse multiple consecutive newlines
+    text = re.sub(r"[\r\n]+", "\n", text)
+    return text.strip()
 
 
 def normalize_for_match(text: str) -> str:

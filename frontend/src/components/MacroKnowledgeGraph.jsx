@@ -7,17 +7,17 @@ import D3KnowledgeGraph from './D3KnowledgeGraph';
 import { API_URL, getHeaders } from '../config';
 
 const MacroKnowledgeGraph = () => {
-  const [query,         setQuery]    = useState('');
-  const [viewMode,      setViewMode] = useState('d3'); // 'force' | 'd3'
-  const [bloomUrl,      setBloomUrl] = useState('http://localhost:7474/browser/');
+  const [query, setQuery] = useState('');
+  const [viewMode, setViewMode] = useState('d3'); // 'force' | 'd3'
+  const [bloomUrl, setBloomUrl] = useState('http://localhost:7474/browser/');
   const [selectedNodes, setSelected] = useState([]);
-  const [data,          setData]     = useState(() => generateMacroData());
-  const [candidates,    setCandidates] = useState(candidateStore.getAll());
-  
+  const [data, setData] = useState(() => generateMacroData());
+  const [candidates, setCandidates] = useState(candidateStore.getAll());
+
   // Filters
   const [minMatch, setMinMatch] = useState(0);
   const [roleFilter, setRoleFilter] = useState('All');
-  const [skillFilter, setSkillFilter] = useState('');
+  const [skillFields, setSkillFields] = useState(['', '', '', '', '']);
 
   const fgRef = useRef();
 
@@ -32,7 +32,7 @@ const MacroKnowledgeGraph = () => {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Rebuild graph when store changes (new CVs parsed)
@@ -50,21 +50,29 @@ const MacroKnowledgeGraph = () => {
 
   const filteredData = useMemo(() => {
     if (!data || !data.nodes) return { nodes: [], links: [] };
-    
+
     const q = query.toLowerCase();
-    const sFilter = skillFilter.toLowerCase();
-    
+
     // 1. Identify which candidates meet the filter criteria
     const validCandidateIds = new Set(
       candidates.filter(c => {
         if (minMatch > 0 && c.match < minMatch) return false;
         if (roleFilter !== 'All' && c.role !== roleFilter) return false;
-        if (sFilter && !c.skills.some(s => s.toLowerCase().includes(sFilter))) return false;
-        
+
+        // Check 5 skill fields using AND logic
+        const activeFields = skillFields.map(s => s.trim().toLowerCase()).filter(Boolean);
+        if (activeFields.length > 0) {
+          const candSkills = c.skills.map(s => s.toLowerCase());
+          const hasAll = activeFields.every(fieldSkill =>
+            candSkills.some(cs => cs.includes(fieldSkill))
+          );
+          if (!hasAll) return false;
+        }
+
         if (q) {
-          const matchesQuery = 
-            c.name.toLowerCase().includes(q) || 
-            (c.role && c.role.toLowerCase().includes(q)) || 
+          const matchesQuery =
+            c.name.toLowerCase().includes(q) ||
+            (c.role && c.role.toLowerCase().includes(q)) ||
             (c.skills && c.skills.some(s => s.toLowerCase().includes(q)));
           if (!matchesQuery) return false;
         }
@@ -85,19 +93,19 @@ const MacroKnowledgeGraph = () => {
     // 3. Keep links connected to valid candidates, and collect valid entities
     const keptLinks = [];
     const keptNodeIds = new Set(keptCandidateIds);
-    
+
     data.links.forEach(l => {
       const sId = l.source.id || l.source;
       const tId = l.target.id || l.target;
       const sNode = data.nodes.find(n => n.id === sId);
       const tNode = data.nodes.find(n => n.id === tId);
-      
+
       const isSCand = sNode?.type === 'Candidate';
       const isTCand = tNode?.type === 'Candidate';
-      
+
       if (isSCand && !keptCandidateIds.has(sId)) return;
       if (isTCand && !keptCandidateIds.has(tId)) return;
-      
+
       if (isSCand || isTCand) {
         keptLinks.push(l);
         keptNodeIds.add(sId);
@@ -111,7 +119,7 @@ const MacroKnowledgeGraph = () => {
       const tId = l.target.id || l.target;
       const sNode = data.nodes.find(n => n.id === sId);
       const tNode = data.nodes.find(n => n.id === tId);
-      
+
       if (sNode?.type !== 'Candidate' && tNode?.type !== 'Candidate') {
         if (keptNodeIds.has(sId) && keptNodeIds.has(tId)) {
           keptLinks.push(l);
@@ -124,9 +132,9 @@ const MacroKnowledgeGraph = () => {
     // But since filters hide nodes, we return only keptNodeIds.
     // Let's implement dimming for the text `query` to preserve original UI feel for search,
     // but hard-hide for Match/Role/Skill filters.
-    
-    const hasHardFilters = minMatch > 0 || roleFilter !== 'All' || sFilter !== '';
-    
+
+    const hasHardFilters = minMatch > 0 || roleFilter !== 'All' || skillFields.some(Boolean);
+
     let finalNodes = [];
     if (hasHardFilters) {
       finalNodes = data.nodes.filter(n => keptNodeIds.has(n.id));
@@ -148,7 +156,7 @@ const MacroKnowledgeGraph = () => {
       nodes: finalNodes,
       links: hasHardFilters ? keptLinks : data.links
     };
-  }, [data, query, minMatch, roleFilter, skillFilter, candidates]);
+  }, [data, query, minMatch, roleFilter, skillFields, candidates]);
 
   const handleNodeClick = (node) => {
     if (node.type !== 'Candidate') return;
@@ -166,7 +174,7 @@ const MacroKnowledgeGraph = () => {
   };
 
   const candidateCount = filteredData.nodes.filter(n => n.type === 'Candidate').length;
-  const skillCount     = filteredData.nodes.filter(n => n.type === 'Skill').length;
+  const skillCount = filteredData.nodes.filter(n => n.type === 'Skill').length;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', height: 'calc(100vh - 200px)', minHeight: '500px' }}>
@@ -254,42 +262,42 @@ const MacroKnowledgeGraph = () => {
           {viewMode === 'd3' ? (
             <D3KnowledgeGraph graphData={filteredData} searchQuery={query} height={480} />
           ) : (
-          <ForceGraph2D
-            ref={fgRef}
-            graphData={filteredData}
-            nodeLabel="label"
-            nodeColor={nodeColor}
-            nodeCanvasObject={(node, ctx, scale) => {
-              const r = Math.sqrt(node.val || 10) * 1.8;
-              if (selectedNodes.includes(node.id)) {
+            <ForceGraph2D
+              ref={fgRef}
+              graphData={filteredData}
+              nodeLabel="label"
+              nodeColor={nodeColor}
+              nodeCanvasObject={(node, ctx, scale) => {
+                const r = Math.sqrt(node.val || 10) * 1.8;
+                if (selectedNodes.includes(node.id)) {
+                  ctx.beginPath();
+                  ctx.arc(node.x, node.y, r + 5, 0, 2 * Math.PI);
+                  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+                  ctx.fill();
+                }
                 ctx.beginPath();
-                ctx.arc(node.x, node.y, r + 5, 0, 2 * Math.PI);
-                ctx.fillStyle = 'rgba(255,255,255,0.12)';
+                ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
+                ctx.fillStyle = nodeColor(node);
                 ctx.fill();
-              }
-              ctx.beginPath();
-              ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
-              ctx.fillStyle = nodeColor(node);
-              ctx.fill();
-              if (scale > 1.0) {
-                const fs = Math.max(9, 11 / scale);
-                ctx.font = `600 ${fs}px Inter, sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillStyle = 'rgba(255,255,255,0.85)';
-                ctx.fillText(node.label, node.x, node.y + r + fs * 1.1);
-              }
-            }}
-            nodeRelSize={1}
-            linkColor={() => 'rgba(128,128,128,0.15)'}
-            linkWidth={1.5}
-            linkDirectionalParticles={1}
-            linkDirectionalParticleSpeed={0.004}
-            onNodeClick={handleNodeClick}
-            cooldownTicks={120}
-            onEngineStop={() => fgRef.current?.zoomToFit(500, 40)}
-            backgroundColor="transparent"
-          />
+                if (scale > 1.0) {
+                  const fs = Math.max(9, 11 / scale);
+                  ctx.font = `600 ${fs}px Inter, sans-serif`;
+                  ctx.textAlign = 'center';
+                  ctx.textBaseline = 'middle';
+                  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                  ctx.fillText(node.label, node.x, node.y + r + fs * 1.1);
+                }
+              }}
+              nodeRelSize={1}
+              linkColor={() => 'rgba(128,128,128,0.15)'}
+              linkWidth={1.5}
+              linkDirectionalParticles={1}
+              linkDirectionalParticleSpeed={0.004}
+              onNodeClick={handleNodeClick}
+              cooldownTicks={120}
+              onEngineStop={() => fgRef.current?.zoomToFit(500, 40)}
+              backgroundColor="transparent"
+            />
           )}
         </div>
 
@@ -301,10 +309,10 @@ const MacroKnowledgeGraph = () => {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
             <LegendItem color="#1a5c38" label="Candidates" count={candidateCount} />
-            <LegendItem color="#22c55e" label="Skills"     count={skillCount} />
-            <LegendItem color="#3b82f6" label="Roles"      count={filteredData.nodes.filter(n => n.type === 'JobRole').length} />
-            <LegendItem color="#ef4444" label="Companies"  count={filteredData.nodes.filter(n => n.type === 'Company').length} />
-            <LegendItem color="#8b5cf6" label="Degrees"    count={filteredData.nodes.filter(n => n.type === 'Degree').length} />
+            <LegendItem color="#22c55e" label="Skills" count={skillCount} />
+            <LegendItem color="#3b82f6" label="Roles" count={filteredData.nodes.filter(n => n.type === 'JobRole').length} />
+            <LegendItem color="#ef4444" label="Companies" count={filteredData.nodes.filter(n => n.type === 'Company').length} />
+            <LegendItem color="#8b5cf6" label="Degrees" count={filteredData.nodes.filter(n => n.type === 'Degree').length} />
             <LegendItem color="#f59e0b" label="Institutes" count={filteredData.nodes.filter(n => n.type === 'Institution').length} />
           </div>
 
@@ -318,8 +326,8 @@ const MacroKnowledgeGraph = () => {
           <div className="divider" />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <StatLine icon={<Zap size={12} />}    label="Nodes"   value={filteredData.nodes.length} />
-            <StatLine icon={<Layers size={12} />} label="Links"   value={filteredData.links.length} />
+            <StatLine icon={<Zap size={12} />} label="Nodes" value={filteredData.nodes.length} />
+            <StatLine icon={<Layers size={12} />} label="Links" value={filteredData.links.length} />
           </div>
 
           <div className="divider" />
@@ -336,7 +344,7 @@ const MacroKnowledgeGraph = () => {
           <Zap size={16} />
           <span style={{ fontSize: '0.85rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Filters</span>
         </div>
-        
+
         <div style={{ width: '1px', height: '24px', background: 'var(--border)' }}></div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -365,26 +373,70 @@ const MacroKnowledgeGraph = () => {
           <span style={{ fontSize: '0.8rem', fontWeight: '700', minWidth: '32px' }}>{minMatch}%</span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <label style={{ fontSize: '0.8rem', fontWeight: '600' }}>Skill:</label>
-          <input
-            className="input"
-            type="text"
-            placeholder="e.g. React, Python..."
-            value={skillFilter}
-            onChange={(e) => setSkillFilter(e.target.value)}
-            style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem', width: '150px' }}
-          />
-        </div>
-
-        {(minMatch > 0 || roleFilter !== 'All' || skillFilter) && (
-          <button 
-            className="btn-ghost" 
-            onClick={() => { setMinMatch(0); setRoleFilter('All'); setSkillFilter(''); }}
+        {(minMatch > 0 || roleFilter !== 'All' || skillFields.some(Boolean)) && (
+          <button
+            className="btn-ghost"
+            onClick={() => { setMinMatch(0); setRoleFilter('All'); setSkillFields(['', '', '', '', '']); }}
             style={{ fontSize: '0.75rem', marginLeft: 'auto', color: 'var(--danger)' }}
           >
             <X size={14} /> Clear Filters
           </button>
+        )}
+      </div>
+
+      {/* 5 Skills AND Filtering Section */}
+      <div className="card" style={{
+        padding: '1.25rem',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '0.875rem',
+        marginTop: '0.5rem',
+        background: 'var(--bg-elevated)',
+        border: '1px solid var(--border)'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary)' }}>
+          <Zap size={16} />
+          <span style={{ fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            Multi-Skill Sourcing (Requires ALL Selected Skills - AND Match)
+          </span>
+        </div>
+
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+          gap: '0.75rem'
+        }}>
+          {skillFields.map((val, idx) => (
+            <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <label style={{ fontSize: '0.72rem', fontWeight: '700', color: 'var(--text-muted)' }}>
+                Skill #{idx + 1}:
+              </label>
+              <input
+                className="input"
+                type="text"
+                placeholder={`e.g. ${idx === 0 ? 'React' : idx === 1 ? 'Python' : idx === 2 ? 'SQL' : idx === 3 ? 'Docker' : 'AWS'}`}
+                value={val}
+                onChange={(e) => {
+                  const next = [...skillFields];
+                  next[idx] = e.target.value;
+                  setSkillFields(next);
+                }}
+                style={{ padding: '0.45rem 0.75rem', fontSize: '0.8rem' }}
+              />
+            </div>
+          ))}
+        </div>
+
+        {skillFields.some(Boolean) && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
+            <button
+              className="btn-ghost"
+              onClick={() => setSkillFields(['', '', '', '', ''])}
+              style={{ fontSize: '0.75rem', color: 'var(--danger)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            >
+              <X size={14} /> Clear Skill Fields
+            </button>
+          </div>
         )}
       </div>
 

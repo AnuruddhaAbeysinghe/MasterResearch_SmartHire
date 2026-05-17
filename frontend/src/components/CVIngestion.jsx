@@ -7,6 +7,7 @@ import {
 import { candidateStore } from '../utils/candidateStore';
 import { notificationStore, NOTIF_TYPES } from '../utils/notificationStore';
 import { API_URL, getHeaders } from '../config';
+import EvaluationMetrics from './EvaluationMetrics';
 
 const ACCEPTED = [
   'application/pdf',
@@ -249,6 +250,10 @@ const CVIngestion = () => {
           </div>
         </div>
       )}
+      
+      {/* ── Separation Divider & NLP Evaluation Metrics Dashboard ── */}
+      <div style={{ margin: '2rem 0 1rem 0', width: '100%', height: '1px', background: 'var(--border)' }} />
+      <EvaluationMetrics />
     </div>
   );
 };

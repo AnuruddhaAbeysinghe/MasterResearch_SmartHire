@@ -1011,6 +1011,7 @@ def _run_text_extraction(text: str) -> dict:
         ["Experience", "Work Experience", "Professional Experience"],
     )
     return {
+        "name": extract_name(text),
         "email": extract_email(text),
         "skills": extract_skills(text),
         "education": extract_education(

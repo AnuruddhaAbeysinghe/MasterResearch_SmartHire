@@ -26,6 +26,7 @@ def _extract_from_text(text: str) -> dict:
         ["Experience", "Work Experience", "Professional Experience"],
     )
     return {
+        "name": cv_app.extract_name(text),
         "email": cv_app.extract_email(text),
         "skills": cv_app.extract_skills(text),
         "education": cv_app.extract_education(
